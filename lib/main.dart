@@ -40,7 +40,7 @@ class _DeviceScreenState extends State<DeviceScreen> {
   bool scanning = false;
   String status = 'Ready to scan';
 
-  Future<void> scan() async {
+  Future<void> connect(BluetoothDevice device) async {
   if (scanning) {
     await FlutterBluePlus.stopScan();
     if (mounted) setState(() => scanning = false);
