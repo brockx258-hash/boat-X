@@ -41,6 +41,84 @@ class _DeviceScreenState extends State<DeviceScreen> {
   String status = 'Ready to scan';
 
   Future<void> scan() async {
+  if (scanning) {
+    await FlutterBluePlus.stopScan();
+    if (mounted) setState(() => scanning = false);
+    return;
+  }
+
+  try {
+    final permissions = await [
+      Permission.bluetoothScan,
+      Permission.bluetoothConnect,
+    ].request();
+
+    if (!permissions.values.every((p) => p.isGranted)) {
+      if (mounted) {
+        setState(() => status = 'Allow Nearby devices permission in Settings.');
+      }
+      return;
+    }
+
+    if (!await FlutterBluePlus.isSupported) {
+      if (mounted) {
+        setState(() => status = 'Bluetooth LE is not supported on this phone.');
+      }
+      return;
+    }
+
+    final adapter = await FlutterBluePlus.adapterState.first;
+    if (adapter != BluetoothAdapterState.on) {
+      if (mounted) {
+        setState(() => status = 'Please turn Bluetooth ON, then scan again.');
+      }
+      return;
+    }
+
+    await subscription?.cancel();
+
+    if (mounted) {
+      setState(() {
+        devices.clear();
+        scanning = true;
+        status = 'Searching for nearby Bluetooth devices...';
+      });
+    }
+
+    subscription = FlutterBluePlus.scanResults.listen((results) {
+      if (!mounted) return;
+      setState(() {
+        for (final result in results) {
+          devices[result.device.remoteId.str] = result;
+        }
+      });
+    });
+
+    await FlutterBluePlus.startScan(
+      timeout: const Duration(seconds: 20),
+      androidScanMode: AndroidScanMode.lowLatency,
+    );
+
+    await FlutterBluePlus.isScanning.where((value) => !value).first;
+
+    if (mounted) {
+      setState(() {
+        scanning = false;
+        status = devices.isEmpty
+            ? 'No BLE advertisements detected. Try scanning with earbuds out of the case.'
+            : '${devices.length} device(s) found';
+      });
+    }
+  } catch (e) {
+    if (mounted) {
+      setState(() {
+        scanning = false;
+        status = 'Bluetooth scan error: $e';
+      });
+    }
+  }
+  }
+  Future<void>  connect() async {
     if (scanning) {
       await FlutterBluePlus.stopScan();
       setState(() => scanning = false);
