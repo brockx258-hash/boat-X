@@ -1,5 +1,4 @@
-
-name: BOAT X Android APK
+name: AIRDROP X Android APK
 
 on:
   workflow_dispatch:
@@ -14,33 +13,34 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract BOAT X project
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip
-          unzip -o airdrop_x_phone_cloud_build.zip -d project
-          echo "PROJECT_DIR=$(dirname "$(find project -name pubspec.yaml -print -quit)")" >> $GITHUB_ENV
-
-      - name: Set up Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Flutter
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
 
-      - name: Build Android APK
+      - name: Generate Android project
+        run: flutter create --platforms=android .
+
+      - name: Add Bluetooth permissions
         run: |
-          cd "$PROJECT_DIR"
-          flutter create --platforms=android .
+          sed -i '/<application/i\
+              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />\
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />' android/app/src/main/AndroidManifest.xml
+
+      - name: Build APK
+        run: |
           flutter pub get
           flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: boat-x-android-apk
-          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          name: AIRDROP-X-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
