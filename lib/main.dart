@@ -102,9 +102,10 @@ class _DeviceScreenState extends State<DeviceScreen> {
     setState(() => status = 'Connecting...');
     try {
       await device.connect(
-        timeout: const Duration(seconds: 12),
-        autoConnect: false,
-      );
+  license: License.free,
+  timeout: const Duration(seconds: 12),
+  autoConnect: false,
+);
       final services = await device.discoverServices();
       if (mounted) {
         setState(() => status =
